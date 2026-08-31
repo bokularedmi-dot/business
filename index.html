@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Powerful Financial Analysis System</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+<style>
+:root{--nav:#0f172a;--blue:#2563eb;--bg:#f1f5f9;--card:#fff;--text:#172033;--muted:#64748b;--border:#dbe3ef}
+*{box-sizing:border-box;font-family:Arial,Helvetica,sans-serif}
+body{margin:0;background:var(--bg);color:var(--text)}
+header{background:linear-gradient(135deg,#0f172a,#1e3a8a);color:#fff;padding:24px}
+header h1{margin:0 0 6px}.container{max-width:1500px;margin:auto;padding:20px}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+nav button,.btn{border:0;border-radius:8px;padding:10px 14px;cursor:pointer;font-weight:600}
+nav button{background:#e2e8f0;color:#172033}.btn{background:var(--blue);color:#fff}.btn.secondary{background:#475569}.btn.danger{background:#dc2626}.btn.green{background:#059669}
+.panel{display:none}.panel.active{display:block}
+.card{background:var(--card);border-radius:12px;padding:18px;margin-bottom:18px;box-shadow:0 3px 12px rgba(15,23,42,.08)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
+label{font-size:13px;font-weight:bold;display:block;margin-bottom:5px;color:#475569}
+input,select{width:100%;padding:10px;border:1px solid var(--border);border-radius:7px}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.table-wrap{overflow:auto}
+table{border-collapse:collapse;width:100%;min-width:1250px}
+th,td{border:1px solid var(--border);padding:8px;text-align:center}
+th{background:#0f172a;color:#fff;position:sticky;top:0}td input{min-width:110px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px}
+.stat{background:#fff;padding:17px;border-radius:12px;box-shadow:0 3px 12px rgba(15,23,42,.08)}
+.stat .label{font-size:13px;color:var(--muted)}.stat .value{font-size:25px;font-weight:bold;margin-top:7px}
+.score{padding:22px;border-radius:12px;color:#fff;text-align:center;font-size:18px;font-weight:bold}
+.score strong{font-size:42px;display:block;margin:8px}.good{background:#059669}.medium{background:#d97706}.bad{background:#dc2626}
+.charts{display:grid;grid-template-columns:1fr 1fr;gap:18px}.chart-box{background:#fff;padding:15px;border-radius:12px;box-shadow:0 3px 12px rgba(15,23,42,.08)}
+.summary{line-height:1.7}.tag{display:inline-block;padding:4px 9px;border-radius:999px;background:#e0e7ff;margin:3px;font-size:12px}
+.company-item{display:flex;justify-content:space-between;align-items:center;padding:12px;border-bottom:1px solid var(--border);gap:10px}
+.small{color:var(--muted);font-size:13px}
+@media(max-width:800px){.charts{grid-template-columns:1fr}header{padding:18px}.container{padding:12px}}
+</style>
+</head>
+<body>
+<header>
+<h1>📊 Powerful Financial Analysis System</h1>
+<div>Financial Reports • Ratios • Trends • Valuation • Investment Score • Company Comparison</div>
+</header>
+<div class="container">
+<nav>
+<button onclick="showTab('data')">📝 Financial Data</button>
+<button onclick="showTab('dashboard')">📊 Dashboard</button>
+<button onclick="showTab('analysis')">🧮 Analysis</button>
+<button onclick="showTab('compare')">🏆 Companies</button>
+</nav>
+
+<section id="data" class="panel active">
+<div class="card">
+<h2>🏢 Company Information</h2>
+<div class="grid">
+<div><label>Company Name</label><input id="companyName" placeholder="Example: ABC PLC"></div>
+<div><label>Sector / Industry</label><input id="industry" placeholder="Example: Banking"></div>
+<div><label>Current Share Price (Rs.)</label><input id="sharePrice" type="number" step="0.01" value="0"></div>
+</div>
+<div class="actions">
+<button class="btn" onclick="analyze()">📊 Analyze Report</button>
+<button class="btn green" onclick="saveCompany()">💾 Save Company</button>
+<button class="btn secondary" onclick="document.getElementById('excelFile').click()">📥 Import Excel</button>
+<input id="excelFile" type="file" accept=".xlsx,.xls,.csv" style="display:none">
+<button class="btn secondary" onclick="exportExcel()">📤 Export Data</button>
+<button class="btn danger" onclick="resetCurrent()">🗑 Reset</button>
+</div>
+<p class="small">Excel import expects the same column order as this table.</p>
+</div>
+
+<div class="card">
+<h2>💰 Five-Year Financial Data</h2>
+<div class="table-wrap"><table id="financialTable">
+<thead><tr>
+<th>Year</th><th>Revenue</th><th>Gross Profit</th><th>Operating Profit</th><th>Net Profit</th><th>Current Assets</th><th>Cash</th><th>Inventory</th><th>Current Liabilities</th><th>Total Assets</th><th>Total Liabilities</th><th>Total Equity</th><th>Operating Cash Flow</th><th>Investing Cash Flow</th><th>CapEx</th><th>EPS</th><th>Dividend / Share</th>
+</tr></thead><tbody></tbody></table></div>
+</div>
+</section>
+
+<section id="dashboard" class="panel">
+<div class="stats" id="stats"></div>
+<div id="scoreBox" class="score medium"><span>Investment Score</span><strong id="score">0 / 100</strong><span id="status">Enter data and click Analyze</span></div>
+<br>
+<div class="charts">
+<div class="chart-box"><h3>Revenue & Net Profit Trend</h3><canvas id="profitChart"></canvas></div>
+<div class="chart-box"><h3>ROE, ROA & Current Ratio</h3><canvas id="ratioChart"></canvas></div>
+<div class="chart-box"><h3>Debt & Equity Trend</h3><canvas id="debtChart"></canvas></div>
+<div class="chart-box"><h3>Cash Flow Trend</h3><canvas id="cashChart"></canvas></div>
+</div>
+</section>
+
+<section id="analysis" class="panel">
+<div class="card"><h2>🤖 Automatic Financial Analysis</h2><div id="summary" class="summary">Analyze a company to generate insights.</div></div>
+<div class="card"><h2>🧮 Detailed Ratio Analysis</h2><div class="table-wrap"><table><thead><tr><th>Year</th><th>Current Ratio</th><th>Quick Ratio</th><th>Gross Margin</th><th>Operating Margin</th><th>Net Margin</th><th>ROA</th><th>ROE</th><th>Debt/Equity</th><th>Asset Turnover</th><th>OCF Margin</th><th>Free Cash Flow</th><th>P/E</th><th>Dividend Yield</th></tr></thead><tbody id="ratioBody"></tbody></table></div></div>
+</section>
+
+<section id="compare" class="panel">
+<div class="card"><h2>🏆 Saved Company Comparison</h2><div id="companyList">No saved companies yet.</div></div>
+</section>
+</div>
+
+<script>
+const years=[2021,2022,2023,2024,2025];
+const fields=['year','revenue','grossProfit','operatingProfit','netProfit','currentAssets','cash','inventory','currentLiabilities','totalAssets','totalLiabilities','equity','operatingCF','investingCF','capex','eps','dividend'];
+let charts={};
+function n(v){return Number(v)||0}
+function fmt(v){return n(v).toLocaleString(undefined,{maximumFractionDigits:2})}
+function pct(v){return n(v).toFixed(2)+'%'}
+function createRows(){
+ const tbody=document.querySelector('#financialTable tbody');tbody.innerHTML='';
+ years.forEach(y=>{const tr=document.createElement('tr');fields.forEach((f,i)=>{const td=document.createElement('td');const input=document.createElement('input');input.type=i===0?'text':'number';input.step='any';input.value=f==='year'?y:0;td.appendChild(input);tr.appendChild(td)});tbody.appendChild(tr)});
+}
+function readData(){
+ return [...document.querySelectorAll('#financialTable tbody tr')].map(tr=>{const inputs=tr.querySelectorAll('input'),o={};fields.forEach((f,i)=>o[f]=i===0?inputs[i].value:n(inputs[i].value));return o});
+}
+function setData(data){const rows=document.querySelectorAll('#financialTable tbody tr');data.forEach((o,r)=>{if(!rows[r])return;const ins=rows[r].querySelectorAll('input');fields.forEach((f,i)=>ins[i].value=o[f]??0)})}
+function calc(d){
+ return d.map(x=>{
+ const current=x.currentLiabilities?x.currentAssets/x.currentLiabilities:0;
+ const quick=x.currentLiabilities?(x.currentAssets-x.inventory)/x.currentLiabilities:0;
+ const gross=x.revenue?x.grossProfit/x.revenue*100:0;
+ const op=x.revenue?x.operatingProfit/x.revenue*100:0;
+ const net=x.revenue?x.netProfit/x.revenue*100:0;
+ const roa=x.totalAssets?x.netProfit/x.totalAssets*100:0;
+ const roe=x.equity?x.netProfit/x.equity*100:0;
+ const de=x.equity?x.totalLiabilities/x.equity:0;
+ const at=x.totalAssets?x.revenue/x.totalAssets:0;
+ const ocfm=x.revenue?x.operatingCF/x.revenue*100:0;
+ const fcf=x.operatingCF-x.capex;
+ const price=n(document.getElementById('sharePrice').value);
+ const pe=x.eps?price/x.eps:0;
+ const dy=price?x.dividend/price*100:0;
+ return {...x,current,quick,gross,op,net,roa,roe,de,at,ocfm,fcf,pe,dy}
+ })
+}
+function growth(a,b){return a?((b-a)/Math.abs(a))*100:0}
+function score(r){
+ const a=r[r.length-1],first=r[0];let s=0;
+ if(a.current>=1.5)s+=10;else if(a.current>=1)s+=6;
+ if(a.quick>=1)s+=5;else if(a.quick>=.7)s+=3;
+ if(a.net>=15)s+=15;else if(a.net>=5)s+=10;else if(a.net>0)s+=5;
+ if(a.roe>=15)s+=15;else if(a.roe>=10)s+=10;else if(a.roe>0)s+=5;
+ if(a.roa>=8)s+=8;else if(a.roa>=4)s+=5;
+ if(a.de<=1)s+=10;else if(a.de<=2)s+=6;else s+=2;
+ if(growth(first.revenue,a.revenue)>20)s+=12;else if(a.revenue>first.revenue)s+=8;
+ if(a.netProfit>first.netProfit)s+=10;else if(a.netProfit>0)s+=4;
+ if(a.fcf>0)s+=8;else if(a.operatingCF>0)s+=4;
+ if(a.pe>0&&a.pe<=20)s+=4;else if(a.pe>0)s+=2;
+ if(a.dy>0)s+=3;
+ return Math.min(100,s)
+}
+function analyze(){
+ const r=calc(readData());updateDashboard(r);updateRatios(r);updateSummary(r);updateCharts(r);showTab('dashboard');
+}
+function updateDashboard(r){
+ const a=r[r.length-1],s=score(r);
+ const stats=[['Latest Revenue',fmt(a.revenue)],['Latest Net Profit',fmt(a.netProfit)],['Current Ratio',a.current.toFixed(2)],['Quick Ratio',a.quick.toFixed(2)],['ROE',pct(a.roe)],['ROA',pct(a.roa)],['Net Margin',pct(a.net)],['Debt / Equity',a.de.toFixed(2)],['Free Cash Flow',fmt(a.fcf)],['P/E Ratio',a.pe?a.pe.toFixed(2):'N/A'],['Dividend Yield',pct(a.dy)]];
+ document.getElementById('stats').innerHTML=stats.map(x=>`<div class="stat"><div class="label">${x[0]}</div><div class="value">${x[1]}</div></div>`).join('');
+ document.getElementById('score').textContent=s+' / 100';
+ const box=document.getElementById('scoreBox');box.className='score '+(s>=75?'good':s>=50?'medium':'bad');
+ document.getElementById('status').textContent=s>=75?'🟢 Strong Financial Position':s>=50?'🟡 Moderate Financial Position':'🔴 Weak / High-Risk Financial Position';
+}
+function updateRatios(r){
+ document.getElementById('ratioBody').innerHTML=r.map(x=>`<tr><td>${x.year}</td><td>${x.current.toFixed(2)}</td><td>${x.quick.toFixed(2)}</td><td>${pct(x.gross)}</td><td>${pct(x.op)}</td><td>${pct(x.net)}</td><td>${pct(x.roa)}</td><td>${pct(x.roe)}</td><td>${x.de.toFixed(2)}</td><td>${x.at.toFixed(2)}</td><td>${pct(x.ocfm)}</td><td>${fmt(x.fcf)}</td><td>${x.pe?x.pe.toFixed(2):'-'}</td><td>${pct(x.dy)}</td></tr>`).join('');
+}
+function updateSummary(r){
+ const a=r[r.length-1],f=r[0];const rg=growth(f.revenue,a.revenue),pg=growth(f.netProfit,a.netProfit);
+ let points=[];
+ points.push(a.revenue>f.revenue?`🟢 Revenue increased by ${rg.toFixed(1)}% from ${f.year} to ${a.year}.`:`🔴 Revenue has declined by ${Math.abs(rg).toFixed(1)}% over the selected period.`);
+ points.push(a.netProfit>f.netProfit?`🟢 Net profit improved by ${pg.toFixed(1)}%.`:`🔴 Net profit did not improve compared with the first year.`);
+ points.push(a.roe>=15?`🟢 ROE of ${a.roe.toFixed(2)}% indicates strong shareholder return.`:a.roe>0?`🟡 ROE of ${a.roe.toFixed(2)}% is positive but should be compared with industry peers.`:`🔴 ROE is negative or unavailable.`);
+ points.push(a.current>=1.5?`🟢 Liquidity is strong with a Current Ratio of ${a.current.toFixed(2)}.`:a.current>=1?`🟡 Liquidity is acceptable but should be monitored.`:`🔴 Current Ratio below 1 may indicate short-term liquidity pressure.`);
+ points.push(a.de<=1?`🟢 Debt level is relatively controlled.`:a.de<=2?`🟡 Debt is moderate and should be monitored.`:`🔴 High leverage: Debt/Equity is ${a.de.toFixed(2)}.`);
+ points.push(a.fcf>0?`🟢 Positive Free Cash Flow supports financial flexibility.`:`🔴 Free Cash Flow is negative; investigate capital expenditure and operating cash generation.`);
+ points.push(`<b>Investment conclusion:</b> Score ${score(r)}/100. This is an analytical indicator, not a guaranteed Buy/Sell recommendation. Compare valuation, industry, management, macroeconomic conditions and current market price before investing.`);
+ document.getElementById('summary').innerHTML=points.map(p=>`<p>${p}</p>`).join('');
+}
+function makeChart(id,type,labels,datasets){
+ if(charts[id])charts[id].destroy();
+ charts[id]=new Chart(document.getElementById(id),{type,data:{labels,datasets},options:{responsive:true,maintainAspectRatio:true}});
+}
+function updateCharts(r){
+ const y=r.map(x=>x.year);
+ makeChart('profitChart','line',y,[{label:'Revenue',data:r.map(x=>x.revenue),borderWidth:3},{label:'Net Profit',data:r.map(x=>x.netProfit),borderWidth:3}]);
+ makeChart('ratioChart','line',y,[{label:'ROE %',data:r.map(x=>x.roe),borderWidth:3},{label:'ROA %',data:r.map(x=>x.roa),borderWidth:3},{label:'Current Ratio',data:r.map(x=>x.current),borderWidth:3}]);
+ makeChart('debtChart','bar',y,[{label:'Total Liabilities',data:r.map(x=>x.totalLiabilities)},{label:'Total Equity',data:r.map(x=>x.equity)}]);
+ makeChart('cashChart','line',y,[{label:'Operating Cash Flow',data:r.map(x=>x.operatingCF),borderWidth:3},{label:'Free Cash Flow',data:r.map(x=>x.fcf),borderWidth:3}]);
+}
+function showTab(id){document.querySelectorAll('.panel').forEach(x=>x.classList.remove('active'));document.getElementById(id).classList.add('active')}
+function saveCompany(){
+ const name=document.getElementById('companyName').value.trim();if(!name){alert('Enter a company name first.');return}
+ const companies=JSON.parse(localStorage.getItem('financialCompanies')||'[]');
+ const obj={name,industry:document.getElementById('industry').value,price:n(document.getElementById('sharePrice').value),data:readData(),savedAt:new Date().toLocaleString()};
+ const i=companies.findIndex(x=>x.name===name);if(i>=0)companies[i]=obj;else companies.push(obj);
+ localStorage.setItem('financialCompanies',JSON.stringify(companies));renderCompanies();alert('Company saved successfully!');
+}
+function renderCompanies(){
+ const c=JSON.parse(localStorage.getItem('financialCompanies')||'[]'),box=document.getElementById('companyList');
+ if(!c.length){box.textContent='No saved companies yet.';return}
+ box.innerHTML=c.map((x,i)=>{const old=document.getElementById('sharePrice').value;document.getElementById('sharePrice').value=x.price;const s=score(calc(x.data));document.getElementById('sharePrice').value=old;return `<div class="company-item"><div><b>${x.name}</b><div class="small">${x.industry||'No industry'} • Score: ${s}/100</div></div><div><button class="btn" onclick="loadCompany(${i})">Open</button> <button class="btn danger" onclick="deleteCompany(${i})">Delete</button></div></div>`}).join('');
+}
+function loadCompany(i){
+ const c=JSON.parse(localStorage.getItem('financialCompanies')||'[]')[i];document.getElementById('companyName').value=c.name;document.getElementById('industry').value=c.industry||'';document.getElementById('sharePrice').value=c.price||0;setData(c.data);analyze();
+}
+function deleteCompany(i){let c=JSON.parse(localStorage.getItem('financialCompanies')||'[]');c.splice(i,1);localStorage.setItem('financialCompanies',JSON.stringify(c));renderCompanies()}
+function resetCurrent(){if(confirm('Reset current data?')){document.getElementById('companyName').value='';document.getElementById('industry').value='';document.getElementById('sharePrice').value=0;createRows();location.hash=''}}
+document.getElementById('excelFile').addEventListener('change',e=>{
+ const file=e.target.files[0];if(!file)return;const reader=new FileReader();
+ reader.onload=ev=>{const wb=XLSX.read(ev.target.result,{type:'array'}),ws=wb.Sheets[wb.SheetNames[0]],rows=XLSX.utils.sheet_to_json(ws,{header:1,defval:''});
+ const body=rows.filter((r,i)=>i>0&&r.length).slice(0,5);const data=body.map((r,i)=>{let o={};fields.forEach((f,j)=>o[f]=j===0?(r[j]||years[i]):n(r[j]));return o});if(data.length){setData(data);alert('Excel data imported. Click Analyze Report.')}else alert('No usable rows found.');};
+ reader.readAsArrayBuffer(file);
+});
+function exportExcel(){
+ const data=readData();const ws=XLSX.utils.json_to_sheet(data),wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Financial Data');XLSX.writeFile(wb,(document.getElementById('companyName').value||'Financial_Analysis')+'.xlsx');
+}
+createRows();renderCompanies();
+</script>
+</body>
+</html>
